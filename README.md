@@ -1,134 +1,145 @@
-# Student Registration System
+# Student Registration System (Flask + Docker + AWS EC2 + MongoDB Atlas)
 
-A simple **Flask** web application to manage student records with **MongoDB** as the backend database. Users can **add, view, update, and delete** student details.
+A containerized Flask web application for managing student records (Create, Read, Update, Delete), built and deployed to **AWS EC2** via **Amazon ECR** and connected to a **MongoDB Atlas** cloud database.
 
----
-
-## Features
-
-* List all students on the home page
-* Add a new student
-* Update existing student details
-* Delete a student with confirmation
-* Simple and responsive UI using Bootstrap
+**Live Demo:** http://3.95.223.180  
+**GitHub Repository:** https://github.com/avinash-AKSingh/student-management  
+**Author:** Avinash Kumar Singh (`avinash-AKSingh`)  
+**Course:** Hero Vired — Postgraduate Program in Multi Cloud Architecture & DevOps + Agentic AI
 
 ---
 
-## Tech Stack
+## Architecture Overview
 
-* **Backend:** Python, Flask
-* **Database:** MongoDB (via Flask-PyMongo)
-* **Frontend:** HTML, Jinja2 templates, Bootstrap 5
-* **Environment Variables:** Managed via `.env` file
+```text
+User Browser (HTTP :80)
+        │
+        ▼
+AWS EC2 (Amazon Linux) — Security Group: HTTP (80) & SSH (22)
+        │
+        ▼
+Docker Container (`student-management`) — Port Mapping `80:5000`
+  └─ Image pulled from Amazon ECR (`us-east-1`)
+  └─ Flask App (`python app.py`) configured via runtime `--env-file ~/.env`
+        │
+        ▼
+MongoDB Atlas (`Cluster0`, AWS Mumbai `ap-south-1`)
+  └─ Database: `student_management`
+  └─ Auth: SCRAM (`avisingh153_db_user`) + IP Access List (`3.95.223.180/32`)
 
----
+Tech Stack
+Application: Python 3.13, Flask, Flask-PyMongo, Certifi
 
-## Setup Instructions
+Frontend: HTML templates (base.html, index.html, add_student.html, update_student.html)
 
-### 1. Clone the repository
+Database: MongoDB Atlas (Cluster0, Replica Set — 3 nodes, AWS ap-south-1)
 
-```bash
-git clone <your-repo-url>
-cd <repo-folder>
-```
+Containerization: Docker (Dockerfile, .dockerignore)
 
-### 2. Create and activate a virtual environment
+Cloud Infrastructure (AWS):
 
-```bash
-python -m venv venv
-# Activate venv
-# Windows:
-venv\Scripts\activate
-# Linux / Mac:
-source venv/bin/activate
-```
+EC2: Hosts the running Docker container (3.95.223.180)
 
-### 3. Install dependencies
+ECR: Private container registry (313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest)
 
-```bash
-pip install -r requirements.txt
-```
+IAM: Scoped credentials/role access for ECR image pull and deployment
 
-**`requirements.txt` example:**
+CI/CD & Source Control: GitHub & GitHub Actions (.github/workflows/securegate.yml, securegate-summary.yml)
 
-```
-Flask
-Flask-PyMongo
-python-dotenv
-bson
-```
-
-### 4. Configure environment variables
-
-Create a `.env` file in the project root:
-
-```
-MONGO_URI=<your-mongodb-connection-string>
-SECRET_KEY=<your-secret-key>
-```
-
-### 5. Run the application
-
-```bash
-python app.py
-```
-
-Open your browser at: [http://localhost:8000](http://localhost:8000)
-
----
-
-## Project Structure
-
-```
-project/
-│
+Repository Structure
+student-management/
+├── .github/
+│   └── workflows/
+│       ├── securegate.yml
+│       └── securegate-summary.yml
+├── screenshots/
 ├── templates/
+│   ├── add_student.html
 │   ├── base.html
 │   ├── index.html
-│   ├── add_student.html
-│   ├── update_student.html
-│
+│   └── update_student.html
+├── .dockerignore
+├── .env.example
+├── .gitignore
 ├── app.py
-├── requirements.txt
-└── .env
-```
+├── Dockerfile
+├── LICENSE
+├── README.md
+└── requirements.txt
 
----
+Environment Variables & Security Practices
+No secrets, passwords, .env files, or .pem keys are committed to this repository.
 
-## Screenshots
+Copy .env.example to .env for local or server runtime only.
 
-**Home Page**
-Lists all students with Edit/Delete buttons.
-- <img width="1902" height="607" alt="image" src="https://github.com/user-attachments/assets/a58a6a6d-4978-4769-8074-232e4d31e69d" />
+Configure MONGO_URI using your Atlas connection string with <db_user> and <db_password> placeholders.
 
+On EC2, supply credentials at runtime via --env-file ~/.env rather than baking them into the Docker image.
 
-**Add Student**
-Form to add a new student.
-- <img width="1897" height="801" alt="image" src="https://github.com/user-attachments/assets/d65d25c3-ebb5-410a-adb1-e130ad7c5878" />
+Restrict MongoDB Atlas Network Access to 3.95.223.180/32 and use avisingh153_db_user.
 
+Deployment Workflow (Local → ECR → EC2)
+1. Build & Push Docker Image to Amazon ECR
+aws ecr get-login-password --region us-east-1 | \
+  docker login --username AWS --password-stdin 313134871381.dkr.ecr.us-east-1.amazonaws.com
 
-**Update Student**
-Form pre-filled with student details.
-- <img width="1905" height="897" alt="image" src="https://github.com/user-attachments/assets/04febf01-879f-431f-ab07-abcfb993acf1" />
+docker build -t student-management .
+docker tag student-management:latest [313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest](https://313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest)
+docker push [313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest](https://313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest)
 
+2. Deploy Container on AWS EC2
+ssh -i ~/Downloads/student-management-key.pem ec2-user@3.95.223.180
 
+docker pull [313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest](https://313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest)
+docker rm -f student-management
+docker run -d \
+  --name student-management \
+  --restart unless-stopped \
+  -p 80:5000 \
+  --env-file ~/.env \
+  [313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest](https://313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest)
 
----
+3. Verify Deployment
+docker ps && curl -s -o /dev/null -w "%{http_code}\n" http://localhost:80
 
-## Notes
+Expected result: student-management is Up ... (healthy) on 0.0.0.0:80->5000/tcp and returns HTTP 200.
 
-* Make sure MongoDB is running and accessible via the URI in `.env`
-* Delete action includes a confirmation page to prevent accidental deletion
-* Uses `ObjectId` from `bson` to work with MongoDB document IDs
-* If you use MongoDB Atlas on macOS, install dependencies again (`pip install -r requirements.txt`). This project now uses `certifi` CA bundle explicitly to avoid common TLS certificate verification failures with `pymongo`.
+AWS IAM & Security Group Checklist
+IAM: Scoped ECR push/pull access locally and read/pull access on EC2.
 
----
+EC2 Security Group Inbound Rules: HTTP (80) from 0.0.0.0/0; SSH (22) restricted to your admin IP.
 
-## License
+MongoDB Atlas Network Access: 3.95.223.180/32 active for Cluster0.
 
-MIT License
+Deployment Proof (Screenshots)
+1. Live Application (http://3.95.223.180)
+2. Container Health & HTTP 200 Check
+3. MongoDB Atlas Setup
+Cluster0 Paused:
 
----
+Cluster0 Ready (ap-south-1):
 
+Database Users:
 
+IP Access List:
 
+Connection String Template:
+
+Key Issues Resolved During Deployment
+Missing MONGO_URI (ValueError): Passed runtime config via --env-file ~/.env on EC2 and removed the temporary local env file after scp.
+
+Cluster0 paused: Resumed Cluster0 in ap-south-1 before deploying.
+
+Connection refused: Added 3.95.223.180/32 to the Atlas IP Access List.
+
+Browser timeout: Verified 80:5000 container port mapping and EC2 HTTP port 80.
+
+Local Development
+git clone [https://github.com/avinash-AKSingh/student-management.git](https://github.com/avinash-AKSingh/student-management.git)
+cd student-management
+python -m venv venv
+pip install -r requirements.txt
+python app.py
+
+License
+This project is licensed under the terms of the LICENSE file in this repository.
