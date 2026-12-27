@@ -2,8 +2,8 @@
 
 A containerized Flask web application for managing student records (Create, Read, Update, Delete), built and deployed to **AWS EC2** via **Amazon ECR** and connected to a **MongoDB Atlas** cloud database.
 
-**Live Demo:** http://3.95.223.180  
-**GitHub Repository:** https://github.com/avinash-AKSingh/student-management  
+**Live Demo:** [http://3.95.223.180](http://3.95.223.180)  
+**GitHub Repository:** [https://github.com/avinash-AKSingh/student-management](https://github.com/avinash-AKSingh/student-management)  
 **Author:** Avinash Kumar Singh (`avinash-AKSingh`)  
 **Course:** Hero Vired — Postgraduate Program in Multi Cloud Architecture & DevOps + Agentic AI
 
@@ -13,19 +13,19 @@ A containerized Flask web application for managing student records (Create, Read
 
 ```text
 User Browser (HTTP :80)
-        │
-        ▼
-AWS EC2 (Amazon Linux) — Security Group: HTTP (80) & SSH (22)
-        │
-        ▼
-Docker Container (`student-management`) — Port Mapping `80:5000`
-  └─ Image pulled from Amazon ECR (`us-east-1`)
-  └─ Flask App (`python app.py`) configured via runtime `--env-file ~/.env`
-        │
-        ▼
-MongoDB Atlas (`Cluster0`, AWS Mumbai `ap-south-1`)
-  └─ Database: `student_management`
-  └─ Auth: SCRAM (`avisingh153_db_user`) + IP Access List (`3.95.223.180/32`)
+        |
+        v
+AWS EC2 (Amazon Linux) - Security Group: HTTP (80) & SSH (22)
+        |
+        v
+Docker Container (student-management) - Port Mapping 80:5000
+  |- Image pulled from Amazon ECR (us-east-1)
+  |- Flask App (python app.py) configured via runtime --env-file ~/.env
+        |
+        v
+MongoDB Atlas (Cluster0, AWS Mumbai ap-south-1)
+  |- Database: student_management
+  |- Auth: SCRAM (avisingh153_db_user) + IP Access List (3.95.223.180/32)
 
 Tech Stack
 Application: Python 3.13, Flask, Flask-PyMongo, Certifi
@@ -66,7 +66,6 @@ student-management/
 ├── LICENSE
 ├── README.md
 └── requirements.txt
-
 Environment Variables & Security Practices
 No secrets, passwords, .env files, or .pem keys are committed to this repository.
 
@@ -80,26 +79,30 @@ Restrict MongoDB Atlas Network Access to 3.95.223.180/32 and use avisingh153_db_
 
 Deployment Workflow (Local → ECR → EC2)
 1. Build & Push Docker Image to Amazon ECR
+
 aws ecr get-login-password --region us-east-1 | \
   docker login --username AWS --password-stdin 313134871381.dkr.ecr.us-east-1.amazonaws.com
 
 docker build -t student-management .
-docker tag student-management:latest [313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest](https://313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest)
-docker push [313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest](https://313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest)
+docker tag student-management:latest 313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest
+docker push 313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest
 
 2. Deploy Container on AWS EC2
 ssh -i ~/Downloads/student-management-key.pem ec2-user@3.95.223.180
 
-docker pull [313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest](https://313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest)
+ssh -i ~/Downloads/student-management-key.pem ec2-user@3.95.223.180
+
+docker pull 313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest
 docker rm -f student-management
 docker run -d \
   --name student-management \
   --restart unless-stopped \
   -p 80:5000 \
   --env-file ~/.env \
-  [313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest](https://313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest)
+  313134871381.dkr.ecr.us-east-1.amazonaws.com/student-management:latest
 
 3. Verify Deployment
+
 docker ps && curl -s -o /dev/null -w "%{http_code}\n" http://localhost:80
 
 Expected result: student-management is Up ... (healthy) on 0.0.0.0:80->5000/tcp and returns HTTP 200.
@@ -135,7 +138,8 @@ Connection refused: Added 3.95.223.180/32 to the Atlas IP Access List.
 Browser timeout: Verified 80:5000 container port mapping and EC2 HTTP port 80.
 
 Local Development
-git clone [https://github.com/avinash-AKSingh/student-management.git](https://github.com/avinash-AKSingh/student-management.git)
+
+git clone https://github.com/avinash-AKSingh/student-management.git
 cd student-management
 python -m venv venv
 pip install -r requirements.txt
